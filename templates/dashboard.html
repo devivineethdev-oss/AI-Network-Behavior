@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | SentinelNet{% endblock %}
+{% block page_title %}Operational Dashboard{% endblock %}
+{% block page_subtitle %}A structured command view for ingestion, threat posture, streaming readiness, and the most recent detections across the monitoring pipeline.{% endblock %}
+{% block content %}
+<section class="hero-grid">
+    <div class="panel hero-panel hero-panel-wide">
+        <div class="hero-panel-top">
+            <div>
+                <p class="section-tag">Operations Snapshot</p>
+                <h3>Threat monitoring, ingestion, analytics, and response guidance aligned in one workflow.</h3>
+            </div>
+            <div class="hero-badge-cluster">
+                <span class="hero-badge">Role: {{ role_labels[current_user.role] }}</span>
+                <span class="hero-badge">Features: {{ model_report.feature_columns|length }}</span>
+            </div>
+        </div>
+        <p class="muted">
+            SentinelNet captures network flow records, normalizes security indicators, runs hybrid AI detection,
+            and surfaces suspicious or attack traffic with confidence-backed reasoning for analyst action.
+        </p>
+        <div class="architecture-flow">
+            <span>Flow Capture</span>
+            <span>Feature Pipeline</span>
+            <span>Hybrid AI Scoring</span>
+            <span>Threat Intel Enrichment</span>
+            <span>Alert Triage</span>
+            <span>Operational Review</span>
+        </div>
+        <div class="hero-highlight-grid">
+            <article class="hero-highlight">
+                <span class="hero-highlight-label">Attack pressure</span>
+                <strong>{{ snapshot.overview.attacks or 0 }}</strong>
+                <small>events classified as attack</small>
+            </article>
+            <article class="hero-highlight">
+                <span class="hero-highlight-label">Suspicious flows</span>
+                <strong>{{ snapshot.overview.suspicious or 0 }}</strong>
+                <small>events pending analyst attention</small>
+            </article>
+            <article class="hero-highlight">
+                <span class="hero-highlight-label">Targeted assets</span>
+                <strong>{{ snapshot.targeted_assets|length }}</strong>
+                <small>destinations with recorded activity</small>
+            </article>
+        </div>
+    </div>
+    <div class="panel ingest-panel">
+        <p class="section-tag">Role Workspace</p>
+        <h3>{{ role_labels[current_user.role] }}</h3>
+        <p class="muted">
+            {% if current_user.role == 'admin' %}
+                Full control over traffic ingestion, detection models, thresholds, analytics, and user management.
+            {% elif current_user.role == 'analyst' %}
+                Investigate alerts, inspect traffic, and export reports. Detection configuration is restricted.
+            {% else %}
+                Read-only access to dashboards, alerts, events, and analytics.
+            {% endif %}
+        </p>
+        {% if can('ingest') %}
+        <form action="{{ url_for('monitor.ingest') }}" method="post" enctype="multipart/form-data" class="stack-form">
+            <label class="field-label" for="traffic_file">Upload network flow CSV</label>
+            <input id="traffic_file" type="file" name="traffic_file" accept=".csv" required>
+            <p class="helper">Required columns: {{ raw_columns|join(', ') }}</p>
+            <button type="submit">Analyze Uploaded Traffic</button>
+        </form>
+        {% endif %}
+        {% if can('simulate') %}
+        <form action="{{ url_for('monitor.simulate') }}" method="post" class="inline-form">
+            <label for="sample_count">Synthetic flow batch</label>
+            <input id="sample_count" type="number" min="30" max="600" step="30" name="sample_count" value="120">
+            <button type="submit">Generate Demo Traffic</button>
+        </form>
+        {% endif %}
+        {% if can('retrain') %}
+        <form action="{{ url_for('monitor.retrain') }}" method="post">
+            <button type="submit" class="secondary-button">Retrain Detection Engine</button>
+        </form>
+        {% endif %}
+        {% if can('export') %}
+        <a class="ghost-button full-button" href="{{ url_for('monitor.export_events') }}">Export Event Report</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="stat-grid">
+    <article class="stat-card">
+        <span>Total Events</span>
+        <strong>{{ snapshot.overview.total_events or 0 }}</strong>
+    </article>
+    <article class="stat-card stat-danger">
+        <span>Attack Events</span>
+        <strong>{{ snapshot.overview.attacks or 0 }}</strong>
+    </article>
+    <article class="stat-card stat-warning">
+        <span>Suspicious Events</span>
+        <strong>{{ snapshot.overview.suspicious or 0 }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Suspicious IPs</span>
+        <strong>{{ snapshot.overview.suspicious_ips or 0 }}</strong>
+    </article>
+</section>
+
+<section class="two-column">
+    <div class="panel behavior-panel behavior-panel-regular">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Regular Network Behavior</p>
+                <h3>Baseline traffic profile</h3>
+            </div>
+            <span class="behavior-score">{{ snapshot.behavior_summary.regularity_index }}%</span>
+        </div>
+        <div class="behavior-metrics">
+            <article>
+                <span>Regular events</span>
+                <strong>{{ snapshot.behavior_summary.regular_events }}</strong>
+            </article>
+            <article>
+                <span>Average confidence</span>
+                <strong>{{ "%.1f"|format(snapshot.behavior_summary.regular_avg_confidence * 100) }}%</strong>
+            </article>
+        </div>
+        <div class="chip-cloud">
+            {% for row in snapshot.behavior_summary.regular_protocols %}
+                <div class="metric-chip">
+                    <span>{{ row.protocol }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% else %}
+                <p class="muted">No regular traffic baseline is available yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel behavior-panel behavior-panel-irregular">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Irregular Network Behavior</p>
+                <h3>Anomalous traffic pattern focus</h3>
+            </div>
+            <span class="behavior-score">{{ snapshot.behavior_summary.irregularity_index }}%</span>
+        </div>
+        <div class="behavior-metrics">
+            <article>
+                <span>Irregular events</span>
+                <strong>{{ snapshot.behavior_summary.irregular_events }}</strong>
+            </article>
+            <article>
+                <span>Average confidence</span>
+                <strong>{{ "%.1f"|format(snapshot.behavior_summary.irregular_avg_confidence * 100) }}%</strong>
+            </article>
+        </div>
+        <div class="chip-cloud">
+            {% for row in snapshot.behavior_summary.irregular_patterns %}
+                <div class="metric-chip">
+                    <span>{{ row.label.replace('_', ' ').title() }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% else %}
+                <p class="muted">No irregular behavior patterns have been captured yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Threat Mix</p>
+                <h3>Attack categories detected</h3>
+            </div>
+        </div>
+        <div class="chip-cloud">
+            {% for row in snapshot.by_label %}
+                <div class="metric-chip">
+                    <span>{{ row.predicted_label.replace('_', ' ').title() }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Protocol Usage</p>
+                <h3>Protocol distribution</h3>
+            </div>
+        </div>
+        <div class="chip-cloud">
+            {% for row in snapshot.by_protocol %}
+                <div class="metric-chip">
+                    <span>{{ row.protocol }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Collection Stack</p>
+                <h3>Traffic capture tools</h3>
+            </div>
+        </div>
+        <div class="chip-cloud">
+            {% for tool in model_report.collection_tools %}
+                <div class="metric-chip">
+                    <span>{{ tool }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Features</p>
+                <h3>Engineered indicators</h3>
+            </div>
+        </div>
+        <div class="chip-cloud">
+            {% for feature in model_report.feature_columns[:8] %}
+                <div class="metric-chip">
+                    <span>{{ feature }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Real-Time Detection</p>
+                <h3>Kafka and Redis Streams readiness</h3>
+            </div>
+        </div>
+        <div class="metric-list">
+            <div><span>Kafka</span><strong>{{ 'Ready' if snapshot.stream_status.kafka_ready else 'Architecture hook' }}</strong></div>
+            <div><span>Redis Streams</span><strong>{{ 'Ready' if snapshot.stream_status.redis_streams_ready else 'Architecture hook' }}</strong></div>
+            <div><span>Demo stream</span><strong>{{ 'Active' if snapshot.stream_status.demo_stream_active else 'Inactive' }}</strong></div>
+            <div><span>Buffered events</span><strong>{{ snapshot.stream_status.buffered_events }}</strong></div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Live Stream</p>
+                <h3>Recent streamed detections</h3>
+            </div>
+        </div>
+        <div class="timeline">
+            {% for item in snapshot.stream_events %}
+            <article class="timeline-item">
+                <span class="timeline-dot"></span>
+                <div>
+                    <strong>{{ item.event.label.title() }} / {{ item.event.predicted_label.replace('_', ' ').title() }}</strong>
+                    <p>{{ item.event.source_ip }} -> {{ item.event.destination_ip }}</p>
+                </div>
+                <div class="timeline-metrics">
+                    <span>{{ item.transport }}</span>
+                </div>
+            </article>
+            {% else %}
+            <p class="muted">No streamed events are buffered yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Recent Alerts</p>
+                <h3>Administrator action queue</h3>
+            </div>
+            <a href="{{ url_for('monitor.alerts') }}" class="text-link">Open full alert queue</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Alert</th>
+                        <th>Source</th>
+                        <th>Target</th>
+                        <th>Severity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in snapshot.recent_alerts %}
+                    <tr>
+                        <td>{{ row.alert_title }}</td>
+                        <td>{{ row.src_ip }}</td>
+                        <td>{{ row.dst_ip }}</td>
+                        <td><span class="badge badge-{{ row.severity }}">{{ row.severity }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4">No alerts recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Recent Events</p>
+                <h3>Latest classified flows</h3>
+            </div>
+            <a href="{{ url_for('monitor.events') }}" class="text-link">Inspect traffic events</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Flow</th>
+                        <th>Protocol</th>
+                        <th>Output</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in snapshot.recent_events %}
+                    <tr>
+                        <td>{{ row.flow_id }}</td>
+                        <td>{{ row.protocol }}</td>
+                        <td>{{ row.binary_label.title() }}{% if row.predicted_label != 'normal' %} / {{ row.predicted_label.replace('_', ' ').title() }}{% endif %}</td>
+                        <td>{{ "%.1f"|format(row.confidence * 100) }}%</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4">No event history available yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Targeted Assets</p>
+                <h3>Most targeted destinations</h3>
+            </div>
+        </div>
+        <div class="chip-cloud">
+            {% for row in snapshot.targeted_assets %}
+                <div class="metric-chip">
+                    <span>{{ row.dst_ip }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% else %}
+                <p class="muted">No suspicious targeting recorded yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Ports</p>
+                <h3>Most targeted ports</h3>
+            </div>
+        </div>
+        <div class="chip-cloud">
+            {% for row in snapshot.top_ports %}
+                <div class="metric-chip">
+                    <span>Port {{ row.destination_port }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <p class="section-tag">Collection Log</p>
+            <h3>Recent ingestions</h3>
+        </div>
+    </div>
+    <div class="timeline">
+        {% for row in snapshot.ingestions %}
+            <article class="timeline-item">
+                <span class="timeline-dot"></span>
+                <div>
+                    <strong>{{ row.source_name }}</strong>
+                    <p>{{ row.source_type.title() }} ingest at {{ row.created_at }}</p>
+                </div>
+                <div class="timeline-metrics">
+                    <span>{{ row.flow_count }} flows</span>
+                    <span>{{ row.anomaly_count }} anomalies</span>
+                </div>
+            </article>
+        {% else %}
+            <p class="muted">No ingestions available.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

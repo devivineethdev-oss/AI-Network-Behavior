@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SentinelNet{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='assets/favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-top">
+                <a href="{{ url_for('monitor.dashboard') if current_user and can('dashboard') else '#' }}" class="brand-block">
+                    <div class="brand-mark">SN</div>
+                    <div>
+                        <h1>SentinelNet</h1>
+                        <p>Security operations workspace for AI-led anomaly detection.</p>
+                    </div>
+                </a>
+
+                {% if current_user %}
+                <div class="sidebar-user-card">
+                    <span class="sidebar-user-label">Signed in</span>
+                    <strong>{{ current_user.username }}</strong>
+                    <small>{{ role_labels[current_user.role] }}</small>
+                </div>
+                {% endif %}
+            </div>
+            <nav class="nav">
+                {% if current_user %}
+                    <div class="nav-group">
+                        <p class="nav-label">Monitoring</p>
+                        {% if can('dashboard') %}<a href="{{ url_for('monitor.dashboard') }}" class="nav-link {% if request.endpoint == 'monitor.dashboard' %}active{% endif %}"><span class="nav-icon">DB</span><span>Dashboard</span></a>{% endif %}
+                        {% if can('alerts') %}<a href="{{ url_for('monitor.alerts') }}" class="nav-link {% if request.endpoint == 'monitor.alerts' %}active{% endif %}"><span class="nav-icon">AL</span><span>Alerts</span></a>{% endif %}
+                        {% if can('events') %}<a href="{{ url_for('monitor.events') }}" class="nav-link {% if request.endpoint == 'monitor.events' %}active{% endif %}"><span class="nav-icon">EV</span><span>Traffic Events</span></a>{% endif %}
+                        {% if can('analytics') %}<a href="{{ url_for('monitor.analytics') }}" class="nav-link {% if request.endpoint == 'monitor.analytics' %}active{% endif %}"><span class="nav-icon">AN</span><span>Analytics</span></a>{% endif %}
+                    </div>
+                    {% if can('settings') or can('users') %}
+                    <div class="nav-group">
+                        <p class="nav-label">Administration</p>
+                        {% if can('settings') %}<a href="{{ url_for('admin.settings') }}" class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}"><span class="nav-icon">TH</span><span>Thresholds</span></a>{% endif %}
+                        {% if can('users') %}<a href="{{ url_for('admin.users') }}" class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}"><span class="nav-icon">US</span><span>Users</span></a>{% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="nav-group">
+                        <p class="nav-label">Session</p>
+                        <a href="{{ url_for('auth.logout') }}" class="nav-link"><span class="nav-icon">LO</span><span>Logout</span></a>
+                    </div>
+                {% endif %}
+            </nav>
+            <div class="sidebar-foot">
+                <div class="mini-stat">
+                    <span>Detection Model</span>
+                    <strong>{{ model_report.ai_model.name }}</strong>
+                    <small>{{ "%.3f"|format(model_report.ai_model.test_accuracy) }} test accuracy</small>
+                </div>
+                <div class="mini-stat">
+                    <span>Feature Set</span>
+                    <strong>{{ model_report.feature_columns|length }} flow metrics</strong>
+                    <small>Hybrid feature engineering pipeline</small>
+                </div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="mobile-header">
+                <button type="button" class="nav-toggle" id="navToggle" aria-controls="sidebar" aria-expanded="false">Menu</button>
+                <div class="mobile-brand">
+                    <div class="brand-mark">SN</div>
+                    <div>
+                        <strong>SentinelNet</strong>
+                        <span>Security operations</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-shell">
+                <header class="page-header">
+                    <div class="page-heading">
+                        <p class="eyebrow">Network Security Monitoring</p>
+                        <h2>{% block page_title %}SentinelNet{% endblock %}</h2>
+                        <p class="page-subtitle">{% block page_subtitle %}Monitor anomalous traffic, track alerts, and inspect the AI pipeline from one operational surface.{% endblock %}</p>
+                        <div class="title-chip-row">
+                            <span class="title-chip">Regular Network Behavior</span>
+                            <span class="title-chip">Irregular Network Behavior</span>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        {% if current_user %}
+                        <div class="status-pills">
+                            <span class="status-pill">{{ role_labels[current_user.role] }}</span>
+                            <span class="status-pill">Model: {{ model_report.ai_model.name }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="page-button-row">
+                            {% block page_actions %}
+                            <a class="ghost-button" href="{{ url_for('monitor.sample_template') }}">Sample CSV</a>
+                            {% endblock %}
+                        </div>
+                    </div>
+                </header>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <section class="flash-stack">
+                            {% for category, message in messages %}
+                                <div class="flash flash-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        </section>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+                <div class="content-footer">
+                    <span>SentinelNet SOC workspace</span>
+                    <span>AI anomaly triage, event review, and threshold control</span>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Alerts | SentinelNet{% endblock %}
+{% block page_title %}Alert Queue{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <p class="section-tag">Alert System</p>
+            <h3>Open and historical anomaly alerts</h3>
+        </div>
+        {% if can('export') %}
+        <a class="ghost-button" href="{{ url_for('monitor.export_events') }}">Export Events CSV</a>
+        {% endif %}
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Attack Type</th>
+                    <th>Flow</th>
+                    <th>Severity</th>
+                    <th>Confidence</th>
+                    <th>Response Guidance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in alerts %}
+                <tr>
+                    <td>{{ row.alert_title }}</td>
+                    <td>{{ row.predicted_label.replace('_', ' ').title() }}</td>
+                    <td>{{ row.src_ip }} -> {{ row.dst_ip }}</td>
+                    <td><span class="badge badge-{{ row.severity }}">{{ row.severity }}</span></td>
+                    <td>{{ "%.1f"|format(row.confidence * 100) }}%</td>
+                    <td>{{ row.analyst_note }}</td>
+                </tr>
+                <tr class="detail-row">
+                    <td colspan="6">
+                        <p>{{ row.reason }}</p>
+                        <p><strong>Source geolocation:</strong> {{ row.source_geo.city }}, {{ row.source_geo.country }}</p>
+                        <p><strong>Destination geolocation:</strong> {{ row.destination_geo.city }}, {{ row.destination_geo.country }}</p>
+                        {% if row.intel.matched %}
+                        <p><strong>Threat intelligence match:</strong>
+                            {% if row.intel.source_match %}
+                            Source matched {{ row.intel.source_match.feed }} ({{ row.intel.source_match.threat }})
+                            {% endif %}
+                            {% if row.intel.destination_match %}
+                            Destination matched {{ row.intel.destination_match.feed }} ({{ row.intel.destination_match.threat }})
+                            {% endif %}
+                        </p>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6">No alerts have been generated yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

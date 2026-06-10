@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login | SentinelNet</title>
+    <link rel="icon" href="{{ url_for('static', filename='assets/favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+    <main class="auth-shell">
+        <section class="auth-layout">
+            <article class="auth-stage">
+                <div class="brand-block auth-brand">
+                    <div class="brand-mark">SN</div>
+                    <div>
+                        <h1>SentinelNet</h1>
+                        <p>AI-driven Identification of Irregular Network Behaviour</p>
+                    </div>
+                </div>
+                <p class="section-tag">Security Operations Access</p>
+                <h2>Move from raw traffic to actionable threat review.</h2>
+                <p class="muted">
+                    A cleaner control surface for monitoring suspicious flows, triaging alerts,
+                    reviewing analytics, and managing detection thresholds.
+                </p>
+                <div class="auth-feature-list">
+                    <div class="auth-feature">
+                        <strong>Hybrid AI</strong>
+                        <span>Supervised and unsupervised detection in one workflow.</span>
+                    </div>
+                    <div class="auth-feature">
+                        <strong>Operational Views</strong>
+                        <span>Dashboard, alerts, traffic events, analytics, and admin controls.</span>
+                    </div>
+                    <div class="auth-feature">
+                        <strong>Role-Based Access</strong>
+                        <span>Separate administrator, analyst, and viewer experiences.</span>
+                    </div>
+                </div>
+            </article>
+
+            <section class="auth-panel">
+                <p class="section-tag">Sign In</p>
+                <h2>Security Operations Login</h2>
+                <p class="muted">
+                    {% if seeded_users %}
+                    Default login accounts are available:
+                    <strong>admin / admin123</strong>,
+                    <strong>analyst / analyst123</strong>,
+                    and <strong>viewer / viewer123</strong>.
+                    {% else %}
+                    Default accounts are disabled. Enable <code>SEED_DEFAULT_USERS</code> and restart the app.
+                    {% endif %}
+                </p>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <section class="flash-stack">
+                            {% for category, message in messages %}
+                                <div class="flash flash-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        </section>
+                    {% endif %}
+                {% endwith %}
+                <form method="post" class="stack-form">
+                    <label class="field-label" for="username">Username</label>
+                    <input id="username" name="username" type="text" required>
+                    <label class="field-label" for="password">Password</label>
+                    <input id="password" name="password" type="password" required>
+                    <button type="submit">Sign In</button>
+                </form>
+            </section>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Users | SentinelNet{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block content %}
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">Create User</p>
+        <h3>Provision a role-based account</h3>
+        <form method="post" class="stack-form">
+            <label class="field-label" for="username">Username</label>
+            <input id="username" type="text" name="username" required>
+            <label class="field-label" for="email">Email</label>
+            <input id="email" type="text" name="email" required>
+            <label class="field-label" for="password">Password</label>
+            <input id="password" type="password" name="password" required>
+            <label class="field-label" for="role">Role</label>
+            <select id="role" name="role">
+                {% for key, label in assignable_roles.items() %}
+                    <option value="{{ key }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Create User</button>
+        </form>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Role Matrix</p>
+        <h3>System roles</h3>
+        <div class="metric-list">
+            <div><span>Security Administrator</span><strong>Full control</strong></div>
+            <div><span>Security Analyst</span><strong>Investigate and export</strong></div>
+            <div><span>System Viewer</span><strong>Read-only dashboards</strong></div>
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <p class="section-tag">Accounts</p>
+    <h3>Current users</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ role_labels[user.role] }}</td>
+                    <td>{{ user.created_at }}</td>
+                    <td>
+                        {% if user.role == 'admin' %}
+                            <span class="status-pill">Locked</span>
+                        {% else %}
+                            <form action="{{ url_for('admin.delete_user', user_id=user.id) }}" method="post">
+                                <button type="submit" class="danger-button">Delete</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No users found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

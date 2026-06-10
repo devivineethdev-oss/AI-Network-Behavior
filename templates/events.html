@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Traffic Events | SentinelNet{% endblock %}
+{% block page_title %}Traffic Event Monitor{% endblock %}
+{% block content %}
+<section class="two-column">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <p class="section-tag">Captured Events</p>
+                <h3>Stored network flows and model decisions</h3>
+            </div>
+            {% if can('export') %}
+            <a class="ghost-button" href="{{ url_for('monitor.export_events') }}">Export Event Report</a>
+            {% endif %}
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Flow</th>
+                        <th>Observed At</th>
+                        <th>Prediction</th>
+                        <th>Severity</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in events %}
+                    <tr class="toggle-row" data-target="event-{{ event.id }}">
+                        <td>{{ event.flow_id }}</td>
+                        <td>{{ event.observed_at }}</td>
+                        <td>{{ event.binary_label.title() }}{% if event.predicted_label != 'normal' %} / {{ event.predicted_label.replace('_', ' ').title() }}{% endif %}</td>
+                        <td><span class="badge badge-{{ event.severity }}">{{ event.severity }}</span></td>
+                        <td>{{ "%.2f"|format(event.anomaly_score) }}</td>
+                    </tr>
+                    <tr id="event-{{ event.id }}" class="detail-row hidden">
+                        <td colspan="5">
+                            <p><strong>{{ event.src_ip }}</strong> -> <strong>{{ event.dst_ip }}</strong> over {{ event.protocol }}</p>
+                            <p>{{ event.reason }}</p>
+                            <p><strong>Recommended action:</strong> {{ event.recommended_action }}</p>
+                            {% if event.explainability %}
+                            <p><strong>Explainable AI:</strong> {{ event.explainability|join(' | ') }}</p>
+                            {% endif %}
+                            <p><strong>Source geolocation:</strong> {{ event.source_geo.city }}, {{ event.source_geo.country }}</p>
+                            <p><strong>Destination geolocation:</strong> {{ event.destination_geo.city }}, {{ event.destination_geo.country }}</p>
+                            {% if event.threat_intel.matched %}
+                            <p><strong>Threat intelligence:</strong>
+                                {% if event.threat_intel.source_match %}
+                                Source matched {{ event.threat_intel.source_match.feed }} ({{ event.threat_intel.source_match.threat }})
+                                {% endif %}
+                                {% if event.threat_intel.destination_match %}
+                                Destination matched {{ event.threat_intel.destination_match.feed }} ({{ event.threat_intel.destination_match.threat }})
+                                {% endif %}
+                            </p>
+                            {% endif %}
+                            {% if event.rule_hits %}
+                            <p><strong>Rule hits:</strong> {{ event.rule_hits|join(' | ') }}</p>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5">No traffic events have been collected.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <p class="section-tag">Live Preview</p>
+        <h3>Fresh synthetic detections from the AI engine</h3>
+        <div class="preview-list">
+            {% for preview in live_preview %}
+                <article class="preview-card">
+                    <div>
+                        <h4>{{ preview.binary_label.title() }}{% if preview.predicted_label != 'normal' %} / {{ preview.predicted_label.replace('_', ' ').title() }}{% endif %}</h4>
+                        <p>{{ preview.src_ip }} -> {{ preview.dst_ip }}</p>
+                    </div>
+                    <div class="preview-side">
+                        <span class="badge badge-{{ preview.severity }}">{{ preview.severity }}</span>
+                        <strong>{{ "%.1f"|format(preview.confidence * 100) }}%</strong>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

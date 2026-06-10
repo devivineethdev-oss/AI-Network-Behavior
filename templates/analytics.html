@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Analytics | SentinelNet{% endblock %}
+{% block page_title %}Detection Analytics{% endblock %}
+{% block content %}
+<section class="two-column">
+    <div class="panel behavior-panel behavior-panel-regular">
+        <p class="section-tag">Regular Network Behavior</p>
+        <h3>Observed baseline stability</h3>
+        <div class="metric-list">
+            <div><span>Regular events</span><strong>{{ analytics.behavior_summary.regular_events }}</strong></div>
+            <div><span>Regularity index</span><strong>{{ analytics.behavior_summary.regularity_index }}%</strong></div>
+            <div><span>Average confidence</span><strong>{{ "%.1f"|format(analytics.behavior_summary.regular_avg_confidence * 100) }}%</strong></div>
+        </div>
+        <div class="chip-cloud">
+            {% for row in analytics.behavior_summary.regular_protocols %}
+                <div class="metric-chip">
+                    <span>{{ row.protocol }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% else %}
+                <p class="muted">Regular traffic indicators will appear here after ingestion.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel behavior-panel behavior-panel-irregular">
+        <p class="section-tag">Irregular Network Behavior</p>
+        <h3>Detected anomaly concentration</h3>
+        <div class="metric-list">
+            <div><span>Irregular events</span><strong>{{ analytics.behavior_summary.irregular_events }}</strong></div>
+            <div><span>Irregularity index</span><strong>{{ analytics.behavior_summary.irregularity_index }}%</strong></div>
+            <div><span>Average confidence</span><strong>{{ "%.1f"|format(analytics.behavior_summary.irregular_avg_confidence * 100) }}%</strong></div>
+        </div>
+        <div class="chip-cloud">
+            {% for row in analytics.behavior_summary.irregular_patterns %}
+                <div class="metric-chip">
+                    <span>{{ row.label.replace('_', ' ').title() }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% else %}
+                <p class="muted">Irregular behavior indicators will appear here after ingestion.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">Severity Breakdown</p>
+        <h3>Current event risk distribution</h3>
+        <div class="bars">
+            {% for row in analytics.severity_rows %}
+                <div class="bar-row">
+                    <span>{{ row.severity.title() }}</span>
+                    <div class="bar-track"><div class="bar-fill bar-{{ row.severity }}" style="width: {{ [row.total * 4, 100]|min }}%"></div></div>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Model Performance</p>
+        <h3>Hybrid AI engine snapshot</h3>
+        <div class="metric-list">
+            <div><span>Model</span><strong>{{ model_report.ai_model.name }}</strong></div>
+            <div><span>Test Accuracy</span><strong>{{ "%.3f"|format(model_report.ai_model.test_accuracy) }}</strong></div>
+            <div><span>Macro F1</span><strong>{{ "%.3f"|format(model_report.ai_model.macro_f1) }}</strong></div>
+            <div><span>Binary Anomaly F1</span><strong>{{ "%.3f"|format(model_report.ai_model.binary_anomaly_f1) }}</strong></div>
+            <div><span>True Positive Rate</span><strong>{{ "%.3f"|format(model_report.ai_model.true_positive_rate) }}</strong></div>
+            <div><span>False Positive Rate</span><strong>{{ "%.3f"|format(model_report.ai_model.false_positive_rate) }}</strong></div>
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">AI Models Used</p>
+        <h3>Unsupervised and supervised approaches</h3>
+        <div class="metric-list">
+            <div><span>Unsupervised</span><strong>{{ model_report.ai_models_used.unsupervised_learning.algorithms|join(', ') }}</strong></div>
+            <div><span>Supervised</span><strong>{{ model_report.ai_models_used.supervised_learning.algorithms|join(', ') }}</strong></div>
+            <div><span>Workflow</span><strong>{{ model_report.workflow }}</strong></div>
+            <div><span>Outputs</span><strong>{{ model_report.outputs|join(', ') }}</strong></div>
+        </div>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Data Sources</p>
+        <h3>Collection and training references</h3>
+        <div class="metric-list">
+            <div><span>Capture Tools</span><strong>{{ model_report.collection_tools|join(', ') }}</strong></div>
+            <div><span>Datasets</span><strong>{{ model_report.dataset_examples|join(', ') }}</strong></div>
+            <div><span>Libraries</span><strong>{{ model_report.libraries|join(', ') }}</strong></div>
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">Deep Learning</p>
+        <h3>LSTM and CNN readiness</h3>
+        <div class="metric-list">
+            {% for model in analytics.deep_learning.models %}
+            <div><span>{{ model.name }}</span><strong>{{ model.use_case }}</strong></div>
+            {% endfor %}
+            <div><span>TensorFlow</span><strong>{{ 'Available' if analytics.deep_learning.tensorflow_available else 'Not installed' }}</strong></div>
+            <div><span>PyTorch</span><strong>{{ 'Available' if analytics.deep_learning.pytorch_available else 'Not installed' }}</strong></div>
+        </div>
+        <p class="muted">{{ analytics.deep_learning.note }}</p>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Advanced Detection</p>
+        <h3>Explainability and streaming</h3>
+        <div class="metric-list">
+            <div><span>Explainable AI</span><strong>Rule hits, packet-rate cues, port cues, threat-intel matches</strong></div>
+            <div><span>Geolocation</span><strong>Source and destination IP enrichment</strong></div>
+            <div><span>Threat intelligence</span><strong>Known malicious IP comparison</strong></div>
+            <div><span>Real-time transport</span><strong>{{ analytics.stream_status.transports|join(', ') }}</strong></div>
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">Attack Families</p>
+        <h3>Average confidence by anomaly class</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Attack</th>
+                        <th>Total Events</th>
+                        <th>Average Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in analytics.anomaly_rows %}
+                    <tr>
+                        <td>{{ row.predicted_label.replace('_', ' ').title() }}</td>
+                        <td>{{ row.total }}</td>
+                        <td>{{ "%.1f"|format(row.avg_confidence * 100) }}%</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">No anomaly analytics available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Feature Engineering</p>
+        <h3>Average and max values over recent events</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Average</th>
+                        <th>Maximum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for feature, stats in analytics.numeric_summary.items() %}
+                    <tr>
+                        <td>{{ feature }}</td>
+                        <td>{{ "%.2f"|format(stats.avg) }}</td>
+                        <td>{{ "%.2f"|format(stats.max) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">Output Distribution</p>
+        <h3>Normal, suspicious, and attack events</h3>
+        <div class="chip-cloud">
+            {% for row in analytics.detection_rows %}
+                <div class="metric-chip">
+                    <span>{{ row.binary_label.title() }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Protocol Distribution</p>
+        <h3>Traffic protocols observed</h3>
+        <div class="chip-cloud">
+            {% for row in analytics.protocol_rows %}
+                <div class="metric-chip">
+                    <span>{{ row.protocol }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="two-column">
+    <div class="panel">
+        <p class="section-tag">User Distribution</p>
+        <h3>Current system roles</h3>
+        <div class="chip-cloud">
+            {% for row in analytics.users %}
+                <div class="metric-chip">
+                    <span>{{ role_labels[row.role] }}</span>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">
+        <p class="section-tag">Role Permissions</p>
+        <h3>Access model</h3>
+        <div class="metric-list">
+            <div><span>Security Administrator</span><strong>Full control</strong></div>
+            <div><span>Security Analyst</span><strong>Alerts, traffic logs, reports</strong></div>
+            <div><span>System Viewer</span><strong>Read-only monitoring</strong></div>
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <p class="section-tag">Collection History</p>
+    <h3>Stored ingestion batches</h3>
+    <div class="timeline">
+        {% for row in analytics.ingestion_rows %}
+            <article class="timeline-item">
+                <span class="timeline-dot"></span>
+                <div>
+                    <strong>{{ row.source_name }}</strong>
+                    <p>{{ row.created_at }}</p>
+                </div>
+                <div class="timeline-metrics">
+                    <span>{{ row.flow_count }} flows</span>
+                    <span>{{ row.anomaly_count }} anomalies</span>
+                </div>
+            </article>
+        {% else %}
+            <p class="muted">No ingestion history is available.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
